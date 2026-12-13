@@ -24,7 +24,7 @@ async def build_agent():
     llm = ChatGoogleGenerativeAI(model=model_name, temperature=0)
     client = MultiServerMCPClient({
         "support": {
-            "command": os.getenv("PYTHON_EXECUTABLE", "python"),
+            "command": os.getenv("PYTHON_EXECUTABLE", sys.executable),
             "args": ["-m", "src.mcp_server"],
             "transport": "stdio",
         }
