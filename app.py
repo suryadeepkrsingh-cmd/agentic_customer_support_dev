@@ -1,3 +1,4 @@
+import traceback
 import asyncio
 import json
 import time
@@ -177,12 +178,15 @@ if prompt:
 
                 steps, answer, total = asyncio.run(run_agent(user_message, show_live))
                 status.update(label=f"Done in {total:.1f}s · {len(steps)} steps", state="complete", expanded=False)
+
             except Exception as e:
-                answer = f"Something went wrong: `{type(e).__name__}: {e}`\\n\\nCheck your `.env`, MongoDB connection, package versions and MCP server startup."
+                details = "".join(
+                    traceback.format_exception(type(e), e, e.__traceback__)
+                )
+                answer = (
+                    "Something went wrong. Full error details:\n\n"
+                    "```text\n"
+                    + details
+                    + "\n```"
+                )
                 status.update(label="Failed", state="error", expanded=False)
-    reply = {"role": "assistant", "content": answer}
-    if steps:
-        st.session_state.traces.append({"prompt": prompt, "steps": steps, "total": total})
-        reply["trace"] = len(st.session_state.traces) - 1
-    st.session_state.messages.append(reply)
-    st.rerun()  # redraw from history so the answer shows its "View trace" button
