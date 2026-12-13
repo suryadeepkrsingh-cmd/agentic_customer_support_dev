@@ -155,38 +155,74 @@ for i, m in enumerate(st.session_state.messages):
 
 prompt = st.chat_input("Ask about an order, policy, or support issue…")
 
+
 if prompt:
     st.session_state.messages.append({"role": "user", "content": prompt})
+
     with st.chat_message("user"):
         st.markdown(prompt)
+
     with st.chat_message("assistant"):
         steps, total = [], 0.0
+
         with st.status("Thinking and using tools…", expanded=True) as status:
             live = st.empty()
+
             try:
                 history = st.session_state.messages[:-1]
-                # Compact transcript is deliberately passed as session context.
-                transcript = "\\n".join(f'{m["role"]}: {m["content"]}' for m in history[-12:])
+
+                transcript = "\n".join(
+                    f'{m["role"]}: {m["content"]}'
+                    for m in history[-12:]
+                )
+
                 user_message = (
-                    f"Active customer ID: {st.session_state.customer_id or 'not provided'}\\n"
-                    f"Recent conversation context:\\n{transcript or '(none)'}\\n\\n"
+                    f"Active customer ID: {st.session_state.customer_id or 'not provided'}\n"
+                    f"Recent conversation context:\n{transcript or '(none)'}\n\n"
                     f"Current user request: {prompt}"
                 )
 
                 def show_live(current_steps):
-                    live.markdown("\n\n".join(step_line(i, s) for i, s in enumerate(current_steps, 1)))
+                    live.markdown(
+                        "\n\n".join(
+                            step_line(i, s)
+                            for i, s in enumerate(current_steps, 1)
+                        )
+                    )
 
-                steps, answer, total = asyncio.run(run_agent(user_message, show_live))
-                status.update(label=f"Done in {total:.1f}s · {len(steps)} steps", state="complete", expanded=False)
+                steps, answer, total = asyncio.run(
+                    run_agent(user_message, show_live)
+                )
+
+                status.update(
+                    label=f"Done in {total:.1f}s · {len(steps)} steps",
+                    state="complete",
+                    expanded=False,
+                )
 
             except Exception as e:
                 details = "".join(
-                    traceback.format_exception(type(e), e, e.__traceback__)
+                    traceback.format_exception(
+                        type(e), e, e.__traceback__
+                    )
                 )
+
                 answer = (
                     "Something went wrong. Full error details:\n\n"
                     "```text\n"
                     + details
                     + "\n```"
                 )
-                status.update(label="Failed", state="error", expanded=False)
+
+                status.update(
+                    label="Failed",
+                    state="error",
+                    expanded=False,
+                )
+
+        st.markdown(answer)
+
+        st.session_state.messages.append({
+            "role": "assistant",
+            "content": answer,
+        })
